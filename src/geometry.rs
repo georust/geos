@@ -950,6 +950,46 @@ pub trait Geom: AsRaw<RawType = GEOSGeometry> + Sized + Send + Sync {
         })
     }
 
+    /// Simplifies a set of polygons, simplifying shared edges identically in each.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use geos::{Geom, Geometry};
+    ///
+    /// // From GEOS's `testSimple2` (tests/unit/coverage/CoverageSimplifierTest.cpp).
+    /// let coverage = Geometry::new_from_wkt(
+    ///     "GEOMETRYCOLLECTION (
+    ///         POLYGON ((100 100, 200 200, 300 100, 200 101, 100 100)),
+    ///         POLYGON ((150 0, 100 100, 200 101, 300 100, 250 0, 150 0)))",
+    /// )?;
+    ///
+    /// let mut expected = Geometry::new_from_wkt(
+    ///     "GEOMETRYCOLLECTION (
+    ///         POLYGON ((100 100, 200 200, 300 100, 100 100)),
+    ///         POLYGON ((150 0, 100 100, 300 100, 250 0, 150 0)))",
+    /// )?;
+    ///
+    /// let mut simplified = coverage.coverage_simplify_vw(10.0, false)?;
+    ///
+    /// expected.normalize()?;
+    /// simplified.normalize()?;
+    /// assert_eq!(simplified.to_wkt()?, expected.to_wkt()?);
+    /// # Ok::<(), geos::Error>(())
+    /// ```
+    #[cfg(feature = "v3_12_0")]
+    fn coverage_simplify_vw(&self, tolerance: f64, preserve_boundary: bool) -> GResult<Geometry> {
+        with_context(|ctx| unsafe {
+            let ptr = nullcheck!(GEOSCoverageSimplifyVW_r(
+                ctx.as_raw(),
+                self.as_raw(),
+                tolerance,
+                preserve_boundary.into(),
+            ))?;
+            Ok(Geometry::new_from_raw(ptr))
+        })
+    }
+
     /// Create a voronoi diagram.
     ///
     /// # Example
